@@ -75,9 +75,9 @@ try:
     scaler = joblib.load("scaler.pkl")
     with open("config.json") as f:
         feature_cols = json.load(f)["feature_cols"]
-    print("✓ ML model loaded.")
+    print("ML model loaded.")
 except Exception:
-    print("ℹ No ML model found – using rule-based AI fallback.")
+    print("No ML model found - using rule-based fallback.")
 
 
 # ─────────────────────────── HELPERS ─────────────────────────
@@ -110,7 +110,7 @@ def get_soil_moisture():
         return float(water)
     except Exception as e:
         state["api_error"] = True
-        push_alert(f"⚠ API error: {e} – using simulated value")
+        push_alert(f"API error: {e} - using simulated value")
         # Simulate a slow downward drift so the demo is interesting
         prev = state["humidity"]
         return round(max(5.0, min(40.0, prev + random.uniform(-1.5, 0.8))), 1)

@@ -1,70 +1,90 @@
-# 🌱 Irrigation intelligent — IA embarquée (Master IA, FSSM)
+# Irrigation intelligent — IA embarquée
 
-Mini-projet du module **IA embarquée** : système d'irrigation intelligent qui prédit le besoin d'arrosage à partir de capteurs de sol (The Things Network) et de données météo (Open-Meteo).
+Mini-projet du module **IA embarquée** (Master Intelligence Artificielle, FSSM).
+Le système estime le besoin d'arrosage à partir de mesures de sol (The Things Network) et de données météo (Open-Meteo), puis pilote une pompe d'irrigation via une interface web.
 
-## Structure du projet
+## Structure du dépôt
 
 ```
 .
-├── week1/                          # Exploration des données + modèle CNN-BiLSTM
-│   ├── irrigation_cnn_bilstm_week1.ipynb
-│   ├── Mini-Projet.pdf             # énoncé du mini-projet
-│   ├── Soil Data/                  # humidité du sol (xlsx)
-│   └── weather Data/               # température (xlsx)
-├── week2/                          # Pipeline ML et entraînement
-│   ├── irrigation_pipeline_week2.ipynb
-│   ├── Soil Moisture.xlsx
-│   ├── weather Data/               # Avril 2026 (les mois précédents sont dans week1)
-│   └── outputs/                    # figures d'évaluation
-└── week3/irrigation_app_week3/     # Application Flask finale
-    ├── app.py                      # serveur + logique IA + boucle en arrière-plan
-    ├── templates/index.html        # tableau de bord (HTML + Chart.js)
-    ├── irrigation_model.pkl        # Random Forest entraîné
-    ├── scaler.pkl
-    ├── config.json                 # features, seuil, métriques
-    ├── requirements.txt
-    └── README.md                   # détail de l'application
+├── docs/
+│   └── Mini-Projet.pdf              # énoncé du mini-projet
+├── week1/                           # Semaine 1 : préparation des données et premier modèle
+│   ├── model_cnn_bilstm.ipynb
+│   └── data/
+│       ├── soil/                    # humidité du sol (xlsx)
+│       └── weather/                 # relevés météo décembre 2025 – mars 2026
+├── week2/                           # Semaine 2 : pipeline ML et évaluation
+│   ├── pipeline_irrigation.ipynb
+│   ├── data/
+│   │   ├── soil/
+│   │   └── weather/                 # relevés avril 2026
+│   └── outputs/                     # figures d'évaluation
+├── app/                             # Semaine 3 : application Flask
+│   ├── app.py
+│   ├── templates/index.html
+│   ├── irrigation_model.pkl         # Random Forest entraîné
+│   ├── scaler.pkl
+│   ├── config.json
+│   ├── requirements.txt
+│   └── README.md
+├── .env.example
+└── .gitignore
 ```
 
-## Ce que fait le projet
+## Données
 
-1. **Week 1** — analyse et nettoyage des données de sol et de météo.
-2. **Week 2** — création des features (fenêtres glissantes, lags, encodage cyclique), entraînement d'un **Random Forest** (seuil 0,58 ; recall 0,90 ; precision 0,82 sur le test).
-3. **Week 3** — application Flask qui interroge TTN et Open-Meteo toutes les 20 minutes, décide d'irriguer (ON/OFF), gère le contrôle manuel, les alertes, la journalisation et un tableau de bord en temps réel.
+- **Sol** : mesures de `water_SOIL`, `temp_SOIL`, `conduct_SOIL`, tension de batterie, etc.
+- **Météo** : température, humidité, pluie, vent, pression, rayonnement, UV.
 
-## Lancer l'application (week3)
+Les fichiers sont fournis dans `week1/data` et `week2/data`.
+
+## Démarche
+
+### Semaine 1 — modèle séquentiel
+Nettoyage des fichiers météo et de sol, mise en forme des séries temporelles, puis entraînement d'un modèle **CNN-BiLSTM avec mécanisme d'attention** pour la prédiction d'irrigation.
+
+### Semaine 2 — pipeline complet
+- Fusion des données sol et météo.
+- Création des variables : encodage cyclique (heure, jour de l'année, jour de la semaine), fenêtres glissantes 3 h / 6 h / 12 h, lags.
+- Entraînement d'un **Random Forest** (300 arbres, profondeur 12), seuil de décision 0,58.
+- Évaluation sur le jeu de test : recall 0,90 ; précision 0,82.
+- Sauvegarde du modèle, du scaler et de la configuration.
+
+### Semaine 3 — application
+Application Flask qui interroge TTN et Open-Meteo toutes les 20 minutes, applique le modèle (ou une règle simple si le modèle est absent), commande la pompe, gère les alertes et journalise les mesures. Détails dans [`app/README.md`](app/README.md).
+
+## Lancer l'application
 
 ```bash
-cd week3/irrigation_app_week3
+cd app
 pip install -r requirements.txt
-pip install scikit-learn joblib   # nécessaire pour charger le modèle .pkl
 ```
 
-Définir les variables d'environnement (ne jamais mettre la clé dans le code) :
+Définir la clé TTN (ne jamais la mettre dans le code) :
 
 ```bash
 # Linux / macOS
 export TTN_API_KEY="votre_cle_ttn"
 export TTN_APP_ID="votre_app_id"
 
-# Windows (PowerShell)
+# Windows PowerShell
 $env:TTN_API_KEY = "votre_cle_ttn"
 $env:TTN_APP_ID  = "votre_app_id"
 ```
 
-Puis :
+Puis démarrer le serveur :
 
 ```bash
 python app.py
-# ouvrir http://localhost:5000
 ```
 
-Sans `TTN_API_KEY`, l'application fonctionne avec des données simulées.
+Ouvrir <http://localhost:5000>. Sans `TTN_API_KEY`, l'application utilise des valeurs simulées.
 
 ## Sécurité
 
-La clé API TTN n'est pas dans le dépôt. Elle est lue depuis la variable d'environnement `TTN_API_KEY` (voir `.env.example`).
+La clé API TTN est lue depuis la variable d'environnement `TTN_API_KEY`. Le fichier `.env.example` donne les variables attendues ; le fichier `.env` est ignoré par Git.
 
 ## Auteurs
 
-Projet réalisé dans le cadre du Master Intelligence Artificielle — FSSM.
+Projet réalisé par **Jihane Hamouchi** dans le cadre du Master Intelligence Artificielle — FSSM.
