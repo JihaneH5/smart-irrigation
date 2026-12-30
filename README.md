@@ -16,8 +16,8 @@ Mini-projet du module **IA embarquée** : système d'irrigation intelligent qui 
 │   ├── irrigation_pipeline_week2.ipynb
 │   ├── week2.ipynb
 │   ├── Soil Moisture.xlsx
-│   ├── weather Data/
-│   └── outputs/                    # modèle, scaler, config, figures
+│   ├── weather Data/               # Avril 2026 (les mois précédents sont dans week1)
+│   └── outputs/                    # figures d'évaluation
 └── week3/irrigation_app_week3/     # Application Flask finale
     ├── app.py                      # serveur + logique IA + boucle en arrière-plan
     ├── templates/index.html        # tableau de bord (HTML + Chart.js)
