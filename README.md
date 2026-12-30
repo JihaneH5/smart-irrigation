@@ -6,15 +6,13 @@ Mini-projet du module **IA embarquée** : système d'irrigation intelligent qui 
 
 ```
 .
-├── week1/                          # Exploration des données
-│   ├── model_IA_embarque_final (1).ipynb
-│   ├── projet_ia_embarqué.ipynb
+├── week1/                          # Exploration des données + modèle CNN-BiLSTM
+│   ├── irrigation_cnn_bilstm_week1.ipynb
 │   ├── Mini-Projet.pdf             # énoncé du mini-projet
 │   ├── Soil Data/                  # humidité du sol (xlsx)
 │   └── weather Data/               # température (xlsx)
 ├── week2/                          # Pipeline ML et entraînement
 │   ├── irrigation_pipeline_week2.ipynb
-│   ├── week2.ipynb
 │   ├── Soil Moisture.xlsx
 │   ├── weather Data/               # Avril 2026 (les mois précédents sont dans week1)
 │   └── outputs/                    # figures d'évaluation
