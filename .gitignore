@@ -1,0 +1,32 @@
+# Environments
+tf_env/
+venv/
+.venv/
+env/
+
+# Secrets
+.env
+*.pem
+*.key
+
+# Archives
+*.zip
+*.7z
+*.rar
+*.tar.gz
+
+# Videos
+*.mp4
+*.mov
+*.avi
+
+# Python cache
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

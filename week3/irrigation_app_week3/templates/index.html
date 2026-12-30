@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>🌱 Irrigation Control Platform</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: #0f1b0f;
+      color: #d4e8d4;
+      min-height: 100vh;
+    }
+
+    header {
+      background: linear-gradient(135deg, #1a3d1a, #0d260d);
+      border-bottom: 2px solid #2d5a2d;
+      padding: 1rem 1.5rem;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+    header h1 { font-size: 1.3rem; font-weight: 700; color: #7dc97d; }
+    header .subtitle { font-size: 0.8rem; color: #6a9a6a; }
+    .live-dot {
+      width: 10px; height: 10px; border-radius: 50%;
+      background: #4caf50; margin-left: auto;
+      box-shadow: 0 0 8px #4caf50;
+      animation: pulse 1.4s ease-in-out infinite;
+    }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.3} }
+
+    main { padding: 1.2rem; max-width: 1200px; margin: 0 auto; }
+
+    /* ── KPI cards ── */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 0.9rem;
+      margin-bottom: 1.2rem;
+    }
+    .kpi {
+      background: #152815;
+      border: 1px solid #2d5a2d;
+      border-radius: 12px;
+      padding: 1rem 1.2rem;
+      text-align: center;
+      transition: border-color .3s;
+    }
+    .kpi:hover { border-color: #4caf50; }
+    .kpi .label { font-size: 0.72rem; color: #6a9a6a; text-transform: uppercase; letter-spacing: .05em; }
+    .kpi .value { font-size: 2rem; font-weight: 800; margin: .3rem 0; line-height: 1; }
+    .kpi .unit  { font-size: 0.75rem; color: #6a9a6a; }
+
+    .badge {
+      display: inline-block;
+      padding: .25rem .7rem;
+      border-radius: 999px;
+      font-size: .85rem;
+      font-weight: 700;
+      letter-spacing: .03em;
+    }
+    .badge-on  { background: #1b4d1b; color: #6dda6d; border: 1px solid #4caf50; }
+    .badge-off { background: #2a2a2a; color: #888;     border: 1px solid #444;   }
+    .badge-warn{ background: #3d2b00; color: #ffaa33;  border: 1px solid #cc8800; }
+    .badge-err { background: #3d0000; color: #ff6666;  border: 1px solid #cc0000; }
+
+    /* ── Panel grid ── */
+    .panel-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.9rem;
+      margin-bottom: 1.2rem;
+    }
+    @media(max-width:640px){ .panel-grid { grid-template-columns: 1fr; } }
+
+    .panel {
+      background: #152815;
+      border: 1px solid #2d5a2d;
+      border-radius: 12px;
+      padding: 1rem 1.2rem;
+    }
+    .panel h2 { font-size: .85rem; color: #7dc97d; margin-bottom: .8rem; text-transform: uppercase; letter-spacing: .06em; }
+
+    /* ── Control buttons ── */
+    .btn-row { display: flex; gap: .6rem; flex-wrap: wrap; margin-bottom: .6rem; }
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 8px;
+      padding: .55rem 1.2rem;
+      font-size: .85rem;
+      font-weight: 700;
+      transition: opacity .2s, transform .1s;
+    }
+    button:active { transform: scale(.97); }
+    button:disabled { opacity: .4; cursor: not-allowed; }
+    .btn-green  { background: #2d7a2d; color: #d4ffd4; }
+    .btn-red    { background: #7a2d2d; color: #ffd4d4; }
+    .btn-blue   { background: #1e3a5f; color: #d4e8ff; }
+    .btn-gray   { background: #3a3a3a; color: #ccc;    }
+    .btn-orange { background: #5f3a00; color: #ffd080; }
+
+    #override-status {
+      font-size: .78rem;
+      color: #6a9a6a;
+      margin-top: .3rem;
+    }
+
+    /* ── Alerts ── */
+    #alerts-list {
+      list-style: none;
+      max-height: 180px;
+      overflow-y: auto;
+      font-size: .8rem;
+      line-height: 1.7;
+    }
+    #alerts-list li { border-bottom: 1px solid #1e3d1e; padding: .15rem 0; }
+    #alerts-list li:last-child { border-bottom: none; }
+
+    /* ── Weekly analysis ── */
+    .weekly-stat { display: flex; justify-content: space-between; margin-bottom: .4rem; font-size: .88rem; }
+    .weekly-stat .wlabel { color: #6a9a6a; }
+
+    /* ── Chart ── */
+    .chart-panel {
+      background: #152815;
+      border: 1px solid #2d5a2d;
+      border-radius: 12px;
+      padding: 1rem 1.2rem;
+      margin-bottom: 1.2rem;
+    }
+    .chart-panel h2 { font-size: .85rem; color: #7dc97d; margin-bottom: .8rem; text-transform: uppercase; letter-spacing: .06em; }
+    canvas { width: 100% !important; }
+
+    /* ── Footer ── */
+    footer { text-align: center; font-size: .72rem; color: #3a6a3a; padding: 1rem; }
+
+    /* ── Scrollbar ── */
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: #0f1b0f; }
+    ::-webkit-scrollbar-thumb { background: #2d5a2d; border-radius: 4px; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>🌱 Irrigation Control Platform</h1>
+    <div class="subtitle">Week 3 – Intelligent Planning &amp; Monitoring</div>
+  </div>
+  <div class="live-dot" title="Live"></div>
+</header>
+
+<main>
+
+  <!-- KPI CARDS -->
+  <div class="kpi-grid">
+    <div class="kpi">
+      <div class="label">Soil Humidity</div>
+      <div class="value" id="kpi-humidity" style="color:#4caf50">--</div>
+      <div class="unit">%</div>
+    </div>
+    <div class="kpi">
+      <div class="label">AI Decision</div>
+      <div class="value" id="kpi-ai" style="font-size:1.1rem;padding-top:.45rem"><span class="badge badge-off">--</span></div>
+      <div class="unit">&nbsp;</div>
+    </div>
+    <div class="kpi">
+      <div class="label">Pump Status</div>
+      <div class="value" id="kpi-pump" style="font-size:1.1rem;padding-top:.45rem"><span class="badge badge-off">--</span></div>
+      <div class="unit">&nbsp;</div>
+    </div>
+    <div class="kpi">
+      <div class="label">Weekly Avg</div>
+      <div class="value" id="kpi-weekly" style="color:#7dc97d">--</div>
+      <div class="unit">% humidity</div>
+    </div>
+    <div class="kpi">
+      <div class="label">Irrigations/Week</div>
+      <div class="value" id="kpi-days" style="color:#7dc97d">--</div>
+      <div class="unit">days recommended</div>
+    </div>
+  </div>
+
+  <!-- PANEL ROW -->
+  <div class="panel-grid">
+
+    <!-- MANUAL CONTROL -->
+    <div class="panel">
+      <h2>💧 Manual Control</h2>
+      <div class="btn-row">
+        <button class="btn-green" onclick="pumpAction('ON')">▶ Start Irrigation</button>
+        <button class="btn-red"   onclick="pumpAction('OFF')">■ Stop Irrigation</button>
+      </div>
+      <div class="btn-row">
+        <button class="btn-orange" id="override-btn" onclick="toggleOverride()">Enable Manual Override</button>
+        <button class="btn-blue"   onclick="triggerNow()">⟳ Refresh Now</button>
+      </div>
+      <div id="override-status">Mode: 🤖 AI Auto-control</div>
+      <div id="pump-msg" style="font-size:.78rem;color:#ff9966;margin-top:.4rem;min-height:1.2em;"></div>
+      <div style="margin-top:.8rem;font-size:.78rem;color:#5a8a5a;">
+        ⏱ Irrigation duration: 30 min &nbsp;|&nbsp; ⏳ Cooldown: 60 min
+      </div>
+    </div>
+
+    <!-- WEEKLY ANALYSIS -->
+    <div class="panel">
+      <h2>📊 Weekly Analysis</h2>
+      <div class="weekly-stat"><span class="wlabel">Average humidity (7d):</span><span id="w-avg">--</span></div>
+      <div class="weekly-stat"><span class="wlabel">Recommended schedule:</span><span id="w-days">--</span></div>
+      <div class="weekly-stat"><span class="wlabel">Last irrigation:</span><span id="w-last">--</span></div>
+      <div class="weekly-stat"><span class="wlabel">Irrigation active until:</span><span id="w-end">--</span></div>
+      <div class="weekly-stat"><span class="wlabel">API status:</span><span id="w-api">--</span></div>
+    </div>
+
+  </div>
+
+  <!-- CHART -->
+  <div class="chart-panel">
+    <h2>📈 Historical Data – Soil Humidity &amp; Pump</h2>
+    <canvas id="historyChart" height="90"></canvas>
+  </div>
+
+  <!-- ALERTS -->
+  <div class="panel" style="margin-bottom:1.2rem;">
+    <h2>🔔 Alerts &amp; Events</h2>
+    <ul id="alerts-list"><li style="color:#3a6a3a;">No alerts yet.</li></ul>
+  </div>
+
+</main>
+<footer>Intelligent Irrigation System · Week 3 · Flask Edition</footer>
+
+<script>
+// ─── Chart ───────────────────────────────────────────────
+const ctx = document.getElementById('historyChart').getContext('2d');
+const chart = new Chart(ctx, {
+  type: 'line',
+  data: {
+    labels: [],
+    datasets: [
+      {
+        label: 'Soil Humidity (%)',
+        data: [],
+        borderColor: '#4caf50',
+        backgroundColor: 'rgba(76,175,80,.12)',
+        tension: .35,
+        fill: true,
+        pointRadius: 2,
+        yAxisID: 'y',
+      },
+      {
+        label: 'Pump (1=ON)',
+        data: [],
+        borderColor: '#ff9933',
+        backgroundColor: 'rgba(255,153,51,.08)',
+        tension: 0,
+        fill: true,
+        stepped: true,
+        pointRadius: 0,
+        yAxisID: 'y2',
+      }
+    ]
+  },
+  options: {
+    animation: false,
+    responsive: true,
+    interaction: { mode: 'index', intersect: false },
+    plugins: { legend: { labels: { color: '#7dc97d', font:{size:11} } } },
+    scales: {
+      x: {
+        ticks: { color: '#5a8a5a', maxTicksLimit: 10, font:{size:10} },
+        grid:  { color: '#1e3d1e' }
+      },
+      y: {
+        title: { display: true, text: 'Humidity (%)', color:'#5a8a5a', font:{size:11} },
+        ticks: { color: '#5a8a5a' },
+        grid:  { color: '#1e3d1e' },
+        min: 0, max: 100,
+      },
+      y2: {
+        position: 'right',
+        title: { display: true, text: 'Pump', color:'#5a8a5a', font:{size:11} },
+        ticks: { color: '#5a8a5a', stepSize:1 },
+        grid:  { drawOnChartArea: false },
+        min: 0, max: 1.2,
+      }
+    }
+  }
+});
+
+// ─── Helpers ─────────────────────────────────────────────
+function badgeHtml(val, onClass='badge-on', offClass='badge-off') {
+  const cls = val === 'ON' ? onClass : offClass;
+  return `<span class="badge ${cls}">${val}</span>`;
+}
+
+function colorForHumidity(h) {
+  if (h < 15) return '#ff4444';
+  if (h < 20) return '#ffaa33';
+  return '#4caf50';
+}
+
+// ─── Status polling ───────────────────────────────────────
+let manualOverride = false;
+
+async function fetchStatus() {
+  try {
+    const r = await fetch('/api/status');
+    const s = await r.json();
+
+    // KPI cards
+    document.getElementById('kpi-humidity').textContent = s.humidity.toFixed(1);
+    document.getElementById('kpi-humidity').style.color = colorForHumidity(s.humidity);
+    document.getElementById('kpi-ai').innerHTML   = badgeHtml(s.ai_decision);
+    document.getElementById('kpi-pump').innerHTML = badgeHtml(s.pump_status,
+        'badge-on', s.pump_status==='ON' ? 'badge-on' : 'badge-off');
+    document.getElementById('kpi-weekly').textContent = s.weekly_avg !== null ? s.weekly_avg.toFixed(1) : '--';
+    document.getElementById('kpi-days').textContent   = s.irrigation_days_per_week ?? '--';
+
+    // Weekly panel
+    document.getElementById('w-avg').textContent  = s.weekly_avg !== null ? s.weekly_avg.toFixed(1)+' %' : '--';
+    document.getElementById('w-days').textContent = s.irrigation_days_per_week
+      ? `${s.irrigation_days_per_week}×/week` : '--';
+    document.getElementById('w-last').textContent = s.last_irrigation || 'Never';
+    document.getElementById('w-end').textContent  = s.irrigation_end  || '—';
+    document.getElementById('w-api').innerHTML    = s.api_error
+      ? '<span class="badge badge-err">ERROR</span>'
+      : '<span class="badge badge-on">OK</span>';
+
+    // Override state sync
+    manualOverride = s.manual_override;
+    const btn = document.getElementById('override-btn');
+    const statusEl = document.getElementById('override-status');
+    if (manualOverride) {
+      btn.textContent = 'Disable Manual Override';
+      btn.className = 'btn-red';
+      statusEl.textContent = 'Mode: 👤 Manual Override';
+      statusEl.style.color = '#ffaa33';
+    } else {
+      btn.textContent = 'Enable Manual Override';
+      btn.className = 'btn-orange';
+      statusEl.textContent = 'Mode: 🤖 AI Auto-control';
+      statusEl.style.color = '#6a9a6a';
+    }
+
+    // Alerts
+    if (s.alerts && s.alerts.length > 0) {
+      const ul = document.getElementById('alerts-list');
+      ul.innerHTML = s.alerts.map(a => `<li>${a}</li>`).join('');
+    }
+  } catch(e) {
+    console.error('Status fetch error:', e);
+  }
+}
+
+async function fetchLog() {
+  try {
+    const r = await fetch('/api/log');
+    const log = await r.json();
+    if (!log.length) return;
+    const last = log.slice(-60);
+    chart.data.labels = last.map(e => e.timestamp.slice(11,16));
+    chart.data.datasets[0].data = last.map(e => e.humidity);
+    chart.data.datasets[1].data = last.map(e => e.pump_status === 'ON' ? 1 : 0);
+    chart.update();
+  } catch(e) {
+    console.error('Log fetch error:', e);
+  }
+}
+
+// ─── Actions ─────────────────────────────────────────────
+async function pumpAction(action) {
+  const msgEl = document.getElementById('pump-msg');
+  const r = await fetch('/api/pump', {
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({action})
+  });
+  const data = await r.json();
+  if (!data.ok) {
+    msgEl.textContent = '⚠ ' + data.msg;
+  } else {
+    msgEl.textContent = action === 'ON' ? '💧 Irrigation started.' : '🛑 Irrigation stopped.';
+    setTimeout(() => msgEl.textContent = '', 4000);
+  }
+  fetchStatus();
+}
+
+async function toggleOverride() {
+  await fetch('/api/override', {
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({enabled: !manualOverride})
+  });
+  fetchStatus();
+}
+
+async function triggerNow() {
+  await fetch('/api/trigger_now', { method: 'POST' });
+  setTimeout(fetchStatus, 800);
+  setTimeout(fetchLog, 1000);
+}
+
+// ─── Poll ─────────────────────────────────────────────────
+fetchStatus();
+fetchLog();
+setInterval(fetchStatus, 5000);
+setInterval(fetchLog, 15000);
+</script>
+</body>
+</html>
