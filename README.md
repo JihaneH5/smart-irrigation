@@ -134,6 +134,6 @@ Ouvrir <http://localhost:5000>. Sans `TTN_API_KEY`, l'application utilise des va
 
 La clé API TTN est lue depuis la variable d'environnement `TTN_API_KEY`. Le fichier `.env.example` donne les variables attendues ; le fichier `.env` est ignoré par Git.
 
-## Auteur
+## Auteurs
 
-Projet réalisé par **Jihane Hamouchi** dans le cadre du Master Intelligence Artificielle — FSSM.
+Projet réalisé par **Jihane Hamouchi** et **Doaa Haji** dans le cadre du Master Intelligence Artificielle — FSSM.
